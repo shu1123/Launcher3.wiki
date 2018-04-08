@@ -5,7 +5,7 @@
 1、保存当前应用窗口的视图层次
  outState.putBundle(WINDOW_HIERARCHY_TAG,mWindows.saveHierarchyState());
 
- 2、如果当前界面有Fragment，就保存Fragment的状态
+2、如果当前界面有Fragment，就保存Fragment的状态
  Parcelable p = mFragments.saveAllState();
 if(p != null){
 	outState.putParcelable(FRAGMENT_TAG,p);
@@ -42,6 +42,8 @@ Activity停止的调用场景：
 
 如果新启动的Activity被定义为Dialog风格，启动DialogActivity,并且没有完全覆盖Activity，那么当前Activity只是处于暂停状态，并没有处于停止状态。但是同样调用了Activity的onSaveInstanceState()方法
 
+注意：基类的onSaveInstanceState（即是super.onSaveInstanceState()）可以在子类的任何地方进行调用，并不是一定要在子类的第一行进行调用。
+
 ## 二、状态的恢复  onRestoreInstanceState()
 调用onRestoreInstanceState()的条件：
 1、系统非正常结束，mFinish为false
@@ -52,7 +54,27 @@ Activity停止的调用场景：
 
 1、一个Activity处于后台，当内存较低时需要杀死当前内存，以保证前台的Activity有足够的内存
 
+测试过程：首先使当前Activity处于后台（home键启动Launcher），以杀死进程的方式模拟进程被杀死，结果调用了OnsaveInstanceState和onRestoreInstanceState
+
 2、当前设备的配置发生了变化
 
+模拟场景：使用横竖屏切换来模拟。结果调用了OnsaveInstanceState和onRestoreInstanceState
 
+除了上述两种情况不会再执行onRestoreInstanceState方法。
 
+例如：将当前Activity处于后台（home键调用Launcher），会调用OnsaveInstanceState，但是不会调用onRestoreInstanceState
+
+OnsaveInstanceState和onRestoreInstanceState并不是成对调用的
+
+注意：上述两种情况除了onRestoreInstanceState之外还会执行oncreate方法，还可以再onCreate方法中恢复数据
+
+注意：最好执行基类的onRestoreInstanceState（super.onRestoreInstanceState()）方法，因为可以帮助子类恢复Activity的视图层级
+
+     protected void onRestoreInstanceState(Bundle savedInstanceState) {
+        if (mWindow != null) {
+            Bundle windowState = savedInstanceState.getBundle(WINDOW_HIERARCHY_TAG);
+            if (windowState != null) {
+                mWindow.restoreHierarchyState(windowState);
+            }
+        }
+    }
